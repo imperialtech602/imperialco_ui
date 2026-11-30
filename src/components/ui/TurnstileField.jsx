@@ -37,7 +37,6 @@ export default function TurnstileField({
         const turnstile = await loadTurnstile()
         if (cancelled || !containerRef.current) return
 
-        // Avoid double-render if Strict Mode remounts quickly
         if (widgetIdRef.current != null) {
           removeTurnstile(widgetIdRef.current)
           widgetIdRef.current = null
@@ -47,7 +46,7 @@ export default function TurnstileField({
           sitekey: TURNSTILE_SITE_KEY,
           theme: 'light',
           size: 'normal',
-          // Always show the widget (Managed mode can otherwise stay invisible)
+          // Force visible UI even when Managed mode would stay invisible
           appearance: 'always',
           callback: (token) => callbacksRef.current.onToken?.(token),
           'expired-callback': () => {
@@ -56,7 +55,9 @@ export default function TurnstileField({
           },
           'error-callback': () => {
             callbacksRef.current.onToken?.('')
-            callbacksRef.current.onError?.('Security check failed. Please try again.')
+            callbacksRef.current.onError?.(
+              'Security check failed. Please try again.',
+            )
           },
         })
 
@@ -75,7 +76,6 @@ export default function TurnstileField({
       }
     }
 
-    // Wait a frame so the container ref is attached after paint
     const raf = window.requestAnimationFrame(() => {
       mount()
     })
@@ -96,5 +96,15 @@ export default function TurnstileField({
     )
   }
 
-  return <div ref={containerRef} className={className} />
+  return (
+    <div className={className}>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-soft">
+        Security check
+      </p>
+      <div
+        ref={containerRef}
+        className="min-h-[65px] overflow-hidden rounded-xl border border-brand/10 bg-brand-muted/30 p-2"
+      />
+    </div>
+  )
 }
