@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { Minus, Plus, Trash2, Upload } from 'lucide-react'
@@ -12,6 +12,7 @@ import {
 import { submitOrder } from '@/api/orders'
 import Button from '@/components/ui/Button'
 import CheckIcon from '@/components/ui/CheckIcon'
+import TurnstileField from '@/components/ui/TurnstileField'
 import MiniHowItWorks from '@/components/shared/MiniHowItWorks'
 
 const EMPTY_FORM = {
@@ -28,6 +29,7 @@ const EMPTY_FORM = {
   jobTitle: '',
   email: '',
   country: '',
+  website: '',
 }
 
 const NEXT_STEPS = [
@@ -64,6 +66,8 @@ export default function RequestQuotePage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [requirementError, setRequirementError] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const turnstileApiRef = useRef(null)
 
   const hasCatalog = rfqProducts.length > 0
   const hasManual = Boolean(form.customProduct.trim())
@@ -87,6 +91,11 @@ export default function RequestQuotePage() {
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
+  const resetWidget = () => {
+    turnstileApiRef.current?.reset?.()
+    setTurnstileToken('')
+  }
+
   const onSubmit = async (event) => {
     event.preventDefault()
     setSubmitting(true)
@@ -105,11 +114,18 @@ export default function RequestQuotePage() {
       return
     }
 
+    if (!turnstileToken) {
+      setSubmitError('Please complete the security check before submitting.')
+      setSubmitting(false)
+      return
+    }
+
     try {
       const result = await submitOrder(
         {
           source: 'rfq',
           ...form,
+          turnstileToken,
           products: rfqProducts.map((product) => ({
             ...product,
             quantity: product.quantity || 1,
@@ -121,12 +137,14 @@ export default function RequestQuotePage() {
       setForm(EMPTY_FORM)
       setFile(null)
       setFileName('')
+      resetWidget()
       navigate('/thank-you', {
         replace: true,
         state: { orderNumber: result.data.orderNumber },
       })
     } catch (error) {
       setSubmitError(error.message || 'Unable to submit request')
+      resetWidget()
     } finally {
       setSubmitting(false)
     }
@@ -159,7 +177,24 @@ export default function RequestQuotePage() {
 
       <section className="container-page pb-14 sm:pb-20">
         <div className="grid items-start gap-8 lg:grid-cols-[1.5fr_0.85fr] lg:gap-10">
-          <form onSubmit={onSubmit} className="space-y-8">
+          <form onSubmit={onSubmit} className="relative space-y-8">
+              {/* Honeypot — leave empty */}
+              <div
+                aria-hidden="true"
+                className="absolute left-[-10000px] top-auto h-px w-px overflow-hidden"
+              >
+                <label>
+                  Website
+                  <input
+                    tabIndex={-1}
+                    autoComplete="off"
+                    name="website"
+                    type="text"
+                    value={form.website}
+                    onChange={onChange}
+                  />
+                </label>
+              </div>
             <div
               id="product-requirements"
               className={[
@@ -364,6 +399,16 @@ export default function RequestQuotePage() {
                     />
                   </label>
                 ))}
+              </div>
+
+              <div className="mt-5">
+                <TurnstileField
+                  onToken={setTurnstileToken}
+                  onReady={(api) => {
+                    turnstileApiRef.current = api
+                  }}
+                  onError={(message) => setSubmitError(message)}
+                />
               </div>
 
               {submitError ? (

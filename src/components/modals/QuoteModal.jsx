@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { X } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import TurnstileField from '@/components/ui/TurnstileField'
 import { closeQuoteModal } from '@/features/ui/uiSlice'
 import { submitOrder } from '@/api/orders'
 import { trackLinkedInConversion } from '@/lib/linkedin'
@@ -15,6 +16,7 @@ const EMPTY = {
   country: '',
   product: '',
   message: '',
+  website: '',
 }
 
 export default function QuoteModal() {
@@ -25,6 +27,8 @@ export default function QuoteModal() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [orderNumber, setOrderNumber] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const turnstileApiRef = useRef(null)
 
   if (!open) return null
 
@@ -33,10 +37,22 @@ export default function QuoteModal() {
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
+  const resetWidget = () => {
+    turnstileApiRef.current?.reset?.()
+    setTurnstileToken('')
+  }
+
   const onSubmit = async (event) => {
     event.preventDefault()
     setSubmitting(true)
     setError('')
+
+    if (!turnstileToken) {
+      setError('Please complete the security check before submitting.')
+      setSubmitting(false)
+      return
+    }
+
     try {
       const result = await submitOrder({
         source: 'quote-modal',
@@ -50,12 +66,16 @@ export default function QuoteModal() {
         message: form.message,
         customProduct: form.product,
         notes: form.message,
+        website: form.website,
+        turnstileToken,
       })
       setOrderNumber(result.data.orderNumber)
       trackLinkedInConversion()
       setSubmitted(true)
+      resetWidget()
     } catch (err) {
       setError(err.message || 'Unable to submit request')
+      resetWidget()
     } finally {
       setSubmitting(false)
     }
@@ -67,6 +87,7 @@ export default function QuoteModal() {
     setForm(EMPTY)
     setError('')
     setOrderNumber('')
+    resetWidget()
   }
 
   return (
@@ -115,6 +136,24 @@ export default function QuoteModal() {
             </p>
 
             <form onSubmit={onSubmit} className="mt-6 space-y-4">
+              {/* Honeypot — leave empty */}
+              <div
+                aria-hidden="true"
+                className="absolute left-[-10000px] top-auto h-px w-px overflow-hidden"
+              >
+                <label>
+                  Website
+                  <input
+                    tabIndex={-1}
+                    autoComplete="off"
+                    name="website"
+                    type="text"
+                    value={form.website}
+                    onChange={onChange}
+                  />
+                </label>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
                   { name: 'firstName', label: 'First name', type: 'text', required: true },
@@ -135,6 +174,7 @@ export default function QuoteModal() {
                       type={field.type}
                       value={form[field.name]}
                       onChange={onChange}
+                      maxLength={field.name === 'email' ? 254 : 120}
                       className="h-11 w-full rounded-xl border border-brand/10 bg-brand-muted/40 px-3 text-sm text-ink outline-none transition focus:border-brand/40 focus:bg-white focus:ring-2 focus:ring-brand/15"
                     />
                   </label>
@@ -152,6 +192,7 @@ export default function QuoteModal() {
                   type="text"
                   value={form.product}
                   onChange={onChange}
+                  maxLength={500}
                   className="h-11 w-full rounded-xl border border-brand/10 bg-brand-muted/40 px-3 text-sm text-ink outline-none transition focus:border-brand/40 focus:bg-white focus:ring-2 focus:ring-brand/15"
                 />
               </label>
@@ -165,10 +206,19 @@ export default function QuoteModal() {
                   rows={3}
                   value={form.message}
                   onChange={onChange}
+                  maxLength={4000}
                   className="w-full resize-none rounded-xl border border-brand/10 bg-brand-muted/40 px-3 py-2.5 text-sm text-ink outline-none transition focus:border-brand/40 focus:bg-white focus:ring-2 focus:ring-brand/15"
                   placeholder="Strength, pack size, quantity, destination, needed-by date…"
                 />
               </label>
+
+              <TurnstileField
+                onToken={setTurnstileToken}
+                onReady={(api) => {
+                  turnstileApiRef.current = api
+                }}
+                onError={(message) => setError(message)}
+              />
 
               {error ? (
                 <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
