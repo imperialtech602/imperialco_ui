@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { closeQuoteModal } from '@/features/ui/uiSlice'
 import { submitOrder } from '@/api/orders'
+import { trackLinkedInConversion } from '@/lib/linkedin'
 
 const EMPTY = {
   firstName: '',
@@ -51,6 +52,7 @@ export default function QuoteModal() {
         notes: form.message,
       })
       setOrderNumber(result.data.orderNumber)
+      trackLinkedInConversion()
       setSubmitted(true)
     } catch (err) {
       setError(err.message || 'Unable to submit request')

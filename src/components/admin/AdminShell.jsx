@@ -11,6 +11,8 @@ import {
   X,
   BookOpen,
   Users,
+  KeyRound,
+  ScrollText,
 } from 'lucide-react'
 import logoMark from '@/assets/imperial-logo-mark.png'
 import { logoutAdmin } from '@/api/auth'
@@ -41,6 +43,12 @@ const ALL_LINKS = [
     to: '/admin/users',
     label: 'Users',
     icon: Users,
+    superAdminOnly: true,
+  },
+  {
+    to: '/admin/activity',
+    label: 'Activity',
+    icon: ScrollText,
     superAdminOnly: true,
   },
 ]
@@ -111,6 +119,15 @@ function SidebarFooter({ admin, onLogout, onNavigate }) {
         <p className="text-sm font-semibold text-white">{admin?.name || 'Administrator'}</p>
         <p className="mt-0.5 truncate text-xs text-white/60">{admin?.email}</p>
       </div>
+
+      <Link
+        to="/admin/account/password"
+        onClick={onNavigate}
+        className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3.5 py-3 text-sm font-semibold text-white/85 transition hover:bg-white/10"
+      >
+        <KeyRound className="h-4 w-4" />
+        Change password
+      </Link>
 
       <Link
         to="/"

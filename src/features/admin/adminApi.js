@@ -22,7 +22,16 @@ export const adminApi = createApi({
       return headers
     },
   }),
-  tagTypes: ['Dashboard', 'Orders', 'Order', 'Products', 'ProductMeta', 'Users', 'Knowledge'],
+  tagTypes: [
+    'Dashboard',
+    'Orders',
+    'Order',
+    'Products',
+    'ProductMeta',
+    'Users',
+    'Knowledge',
+    'ActivityLogs',
+  ],
   keepUnusedDataFor: 300,
   refetchOnMountOrArgChange: 300,
   refetchOnFocus: false,
@@ -146,6 +155,13 @@ export const adminApi = createApi({
       query: (id) => ({ url: `/knowledge/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Knowledge'],
     }),
+
+    getActivityLogs: builder.query({
+      query: (params = {}) =>
+        `/activity-logs${toQuery({ ...params, limit: params.limit ?? 50 })}`,
+      transformResponse: (response) => response?.data ?? response,
+      providesTags: ['ActivityLogs'],
+    }),
   }),
 })
 
@@ -167,4 +183,5 @@ export const {
   useCreateKnowledgePostMutation,
   useDuplicateKnowledgePostMutation,
   useDeleteKnowledgePostMutation,
+  useGetActivityLogsQuery,
 } = adminApi

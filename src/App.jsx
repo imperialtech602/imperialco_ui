@@ -21,11 +21,15 @@ import AdminGuard from '@/components/admin/AdminGuard'
 import AdminShell from '@/components/admin/AdminShell'
 import PermissionGate from '@/components/admin/PermissionGate'
 import AdminLoginPage from '@/pages/admin/AdminLoginPage'
+import AdminForgotPasswordPage from '@/pages/admin/AdminForgotPasswordPage'
+import AdminResetPasswordPage from '@/pages/admin/AdminResetPasswordPage'
+import AdminChangePasswordPage from '@/pages/admin/AdminChangePasswordPage'
 import AdminDashboardPage from '@/pages/admin/AdminDashboardPage'
 import AdminOrdersPage from '@/pages/admin/AdminOrdersPage'
 import AdminOrderDetailPage from '@/pages/admin/AdminOrderDetailPage'
 import AdminProductsPage from '@/pages/admin/AdminProductsPage'
 import AdminUsersPage from '@/pages/admin/AdminUsersPage'
+import AdminActivityLogsPage from '@/pages/admin/AdminActivityLogsPage'
 import AdminKnowledgePage from '@/pages/admin/AdminKnowledgePage'
 import AdminKnowledgeEditorPage from '@/pages/admin/AdminKnowledgeEditorPage'
 
@@ -51,6 +55,8 @@ function AppFrame() {
       <ScrollToHash />
       <Routes>
         <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/admin/forgot-password" element={<AdminForgotPasswordPage />} />
+        <Route path="/admin/reset-password" element={<AdminResetPasswordPage />} />
         <Route
           path="/admin"
           element={
@@ -60,6 +66,7 @@ function AppFrame() {
           }
         >
           <Route index element={<AdminDashboardPage />} />
+          <Route path="account/password" element={<AdminChangePasswordPage />} />
           <Route
             path="orders"
             element={
@@ -105,6 +112,14 @@ function AppFrame() {
             element={
               <PermissionGate superAdminOnly>
                 <AdminUsersPage />
+              </PermissionGate>
+            }
+          />
+          <Route
+            path="activity"
+            element={
+              <PermissionGate superAdminOnly>
+                <AdminActivityLogsPage />
               </PermissionGate>
             }
           />

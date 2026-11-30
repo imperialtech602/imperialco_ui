@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import Button from '@/components/ui/Button'
+import { trackLinkedInConversion } from '@/lib/linkedin'
 
 export default function ThankYouPage() {
   const location = useLocation()
@@ -11,6 +12,7 @@ export default function ThankYouPage() {
   useEffect(() => {
     window.scrollTo(0, 0)
     document.title = 'Thank You | Imperial Co'
+    trackLinkedInConversion()
     return () => {
       document.title = 'Imperial Co | RLD & Comparator Sourcing'
     }
