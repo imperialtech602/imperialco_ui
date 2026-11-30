@@ -28,7 +28,7 @@ export default function TurnstileField({
     let cancelled = false
 
     async function mount() {
-      if (!TURNSTILE_SITE_KEY || !containerRef.current) {
+      if (!TURNSTILE_SITE_KEY) {
         callbacksRef.current.onError?.('Turnstile is not configured')
         return
       }
@@ -37,8 +37,18 @@ export default function TurnstileField({
         const turnstile = await loadTurnstile()
         if (cancelled || !containerRef.current) return
 
+        // Avoid double-render if Strict Mode remounts quickly
+        if (widgetIdRef.current != null) {
+          removeTurnstile(widgetIdRef.current)
+          widgetIdRef.current = null
+        }
+
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
+          theme: 'light',
+          size: 'normal',
+          // Always show the widget (Managed mode can otherwise stay invisible)
+          appearance: 'always',
           callback: (token) => callbacksRef.current.onToken?.(token),
           'expired-callback': () => {
             callbacksRef.current.onToken?.('')
@@ -65,10 +75,14 @@ export default function TurnstileField({
       }
     }
 
-    mount()
+    // Wait a frame so the container ref is attached after paint
+    const raf = window.requestAnimationFrame(() => {
+      mount()
+    })
 
     return () => {
       cancelled = true
+      window.cancelAnimationFrame(raf)
       removeTurnstile(widgetIdRef.current)
       widgetIdRef.current = null
     }
