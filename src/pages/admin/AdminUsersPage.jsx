@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Swal from 'sweetalert2'
-import { Plus, Pencil, Trash2, Users } from 'lucide-react'
+import { Plus, Pencil, Trash2, Users, KeyRound } from 'lucide-react'
 import {
   useCreateUserMutation,
   useDeleteUserMutation,
@@ -30,6 +30,11 @@ const EMPTY = {
   },
 }
 
+const EMPTY_PASSWORD = {
+  password: '',
+  confirmPassword: '',
+}
+
 export default function AdminUsersPage() {
   const { data, error, isLoading, isFetching, isSuccess } = useGetUsersQuery()
   const [createUser] = useCreateUserMutation()
@@ -41,6 +46,9 @@ export default function AdminUsersPage() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
+  const [passwordUser, setPasswordUser] = useState(null)
+  const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD)
+  const [savingPassword, setSavingPassword] = useState(false)
 
   useEffect(() => {
     document.title = 'Users | Admin | Imperial Co'
@@ -121,6 +129,65 @@ export default function AdminUsersPage() {
       })
     } finally {
       setSaving(false)
+    }
+  }
+
+  const openChangePassword = (user) => {
+    setPasswordUser(user)
+    setPasswordForm(EMPTY_PASSWORD)
+  }
+
+  const closeChangePassword = () => {
+    setPasswordUser(null)
+    setPasswordForm(EMPTY_PASSWORD)
+  }
+
+  const onChangePassword = async (event) => {
+    event.preventDefault()
+    if (!passwordUser) return
+
+    const password = passwordForm.password.trim()
+    const confirmPassword = passwordForm.confirmPassword.trim()
+    if (password.length < 6) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Invalid password',
+        text: 'Password must be at least 6 characters.',
+        confirmButtonColor: '#282a74',
+      })
+      return
+    }
+    if (password !== confirmPassword) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Passwords do not match',
+        text: 'Enter the same password in both fields.',
+        confirmButtonColor: '#282a74',
+      })
+      return
+    }
+
+    setSavingPassword(true)
+    try {
+      await updateUser({ id: passwordUser.id, password }).unwrap()
+      closeChangePassword()
+      await Swal.fire({
+        icon: 'success',
+        title: 'Password updated',
+        text: `Password changed for ${passwordUser.name}.`,
+        confirmButtonColor: '#282a74',
+        timer: 1600,
+        showConfirmButton: false,
+      })
+    } catch (err) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Password update failed',
+        text: err.data?.message || err.message || 'Could not change password',
+        confirmButtonColor: '#282a74',
+      })
+    } finally {
+      setSavingPassword(false)
     }
   }
 
@@ -227,14 +294,25 @@ export default function AdminUsersPage() {
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-muted text-brand"
                     onClick={() => openEdit(user)}
                     aria-label="Edit user"
+                    title="Edit user"
                   >
                     <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-muted text-brand"
+                    onClick={() => openChangePassword(user)}
+                    aria-label="Change password"
+                    title="Change password"
+                  >
+                    <KeyRound className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600"
                     onClick={() => onDelete(user)}
                     aria-label="Delete user"
+                    title="Delete user"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -244,6 +322,68 @@ export default function AdminUsersPage() {
           </ul>
         </Panel>
       )}
+
+      {passwordUser ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-3 backdrop-blur-[2px] sm:items-center">
+          <form
+            onSubmit={onChangePassword}
+            className="w-full max-w-md rounded-[28px] bg-white p-5 shadow-2xl sm:p-7"
+          >
+            <h3 className="text-xl font-extrabold text-brand">Change password</h3>
+            <p className="mt-2 text-sm text-slate-body">
+              Set a new password for{' '}
+              <strong className="text-brand">{passwordUser.name}</strong> (
+              {passwordUser.email}).
+            </p>
+            <div className="mt-5 grid gap-4">
+              <label>
+                <span className={labelClass}>New password</span>
+                <input
+                  required
+                  type="password"
+                  name="password"
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={passwordForm.password}
+                  onChange={(event) =>
+                    setPasswordForm((prev) => ({
+                      ...prev,
+                      password: event.target.value,
+                    }))
+                  }
+                  className={fieldClass}
+                />
+              </label>
+              <label>
+                <span className={labelClass}>Confirm password</span>
+                <input
+                  required
+                  type="password"
+                  name="confirmPassword"
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={passwordForm.confirmPassword}
+                  onChange={(event) =>
+                    setPasswordForm((prev) => ({
+                      ...prev,
+                      confirmPassword: event.target.value,
+                    }))
+                  }
+                  className={fieldClass}
+                />
+              </label>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={closeChangePassword}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingPassword}>
+                {savingPassword ? 'Updating…' : 'Update password'}
+              </Button>
+            </div>
+          </form>
+        </div>
+      ) : null}
 
       {editorOpen ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-3 backdrop-blur-[2px] sm:items-center">
@@ -278,7 +418,9 @@ export default function AdminUsersPage() {
               </label>
               <label>
                 <span className={labelClass}>
-                  Password{editingId ? ' (leave blank to keep)' : ''}
+                  {editingId
+                    ? 'Password (optional — leave blank to keep current)'
+                    : 'Password'}
                 </span>
                 <input
                   type="password"
@@ -287,6 +429,9 @@ export default function AdminUsersPage() {
                   onChange={onChange}
                   className={fieldClass}
                   required={!editingId}
+                  minLength={editingId ? undefined : 6}
+                  autoComplete="new-password"
+                  placeholder={editingId ? 'Enter a new password to change it' : ''}
                 />
               </label>
               <label>
