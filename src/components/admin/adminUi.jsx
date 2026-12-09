@@ -28,6 +28,10 @@ export const STATUS_STYLES = {
     wrap: 'bg-[#fee2e2] text-[#b91c1c] ring-1 ring-[#ef4444]/25',
     dot: 'bg-[#ef4444]',
   },
+  archived: {
+    wrap: 'bg-[#f1f5f9] text-[#64748b] ring-1 ring-[#94a3b8]/30',
+    dot: 'bg-[#94a3b8]',
+  },
   active: {
     wrap: 'bg-[#dcfce7] text-[#15803d] ring-1 ring-[#16a34a]/25',
     dot: 'bg-[#16a34a]',
@@ -72,6 +76,7 @@ const STATUS_LABELS = {
   quoted: 'Quoted',
   closed: 'Closed',
   cancelled: 'Cancelled',
+  archived: 'Archived',
   active: 'Active',
   inactive: 'Inactive',
   discontinued: 'Discontinued',

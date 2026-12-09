@@ -13,7 +13,15 @@ import {
   StatusPill,
 } from '@/components/admin/adminUi'
 
-const STATUS_OPTIONS = ['all', 'new', 'reviewing', 'quoted', 'closed', 'cancelled']
+const STATUS_OPTIONS = [
+  'all',
+  'new',
+  'reviewing',
+  'quoted',
+  'closed',
+  'cancelled',
+  'archived',
+]
 
 export default function AdminOrdersPage() {
   const [searchParams] = useSearchParams()

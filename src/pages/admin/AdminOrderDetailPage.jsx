@@ -17,7 +17,14 @@ import {
   labelClass,
 } from '@/components/admin/adminUi'
 
-const STATUS_OPTIONS = ['new', 'reviewing', 'quoted', 'closed', 'cancelled']
+const STATUS_OPTIONS = [
+  'new',
+  'reviewing',
+  'quoted',
+  'closed',
+  'cancelled',
+  'archived',
+]
 
 function DetailRow({ label, value }) {
   const display = value == null || String(value).trim() === '' ? '—' : value

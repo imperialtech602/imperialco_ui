@@ -138,7 +138,7 @@ export default function AdminDashboardPage() {
       <Panel>
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-1 text-sm font-semibold text-slate-body">Status key:</p>
-          {['new', 'reviewing', 'quoted', 'closed', 'cancelled'].map((status) => (
+          {['new', 'reviewing', 'quoted', 'closed', 'cancelled', 'archived'].map((status) => (
             <StatusPill key={status} value={status} size="sm" />
           ))}
         </div>
