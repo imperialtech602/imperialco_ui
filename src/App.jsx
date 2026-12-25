@@ -32,6 +32,7 @@ import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import AdminActivityLogsPage from '@/pages/admin/AdminActivityLogsPage'
 import AdminKnowledgePage from '@/pages/admin/AdminKnowledgePage'
 import AdminKnowledgeEditorPage from '@/pages/admin/AdminKnowledgeEditorPage'
+import AdminZohoBooksPage from '@/pages/admin/AdminZohoBooksPage'
 
 function PublicLayout() {
   return (
@@ -88,6 +89,14 @@ function AppFrame() {
             element={
               <PermissionGate permission="products">
                 <AdminProductsPage />
+              </PermissionGate>
+            }
+          />
+          <Route
+            path="zoho-books"
+            element={
+              <PermissionGate permission="zohoBooks">
+                <AdminZohoBooksPage />
               </PermissionGate>
             }
           />

@@ -31,6 +31,10 @@ export const adminApi = createApi({
     'Users',
     'Knowledge',
     'ActivityLogs',
+    'ZohoContacts',
+    'ZohoItems',
+    'ZohoInvoices',
+    'ZohoQuotes',
   ],
   keepUnusedDataFor: 300,
   refetchOnMountOrArgChange: 300,
@@ -162,6 +166,95 @@ export const adminApi = createApi({
       transformResponse: (response) => response?.data ?? response,
       providesTags: ['ActivityLogs'],
     }),
+
+    getZohoStatus: builder.query({
+      query: () => '/zoho/status',
+      transformResponse: (response) => response?.data ?? response,
+    }),
+
+    getZohoContactMeta: builder.query({
+      query: () => '/zoho/meta/contact',
+      transformResponse: (response) => response?.data ?? response,
+    }),
+
+    getZohoContacts: builder.query({
+      query: (params = {}) =>
+        `/zoho/contacts${toQuery({ ...params, limit: params.limit ?? 20 })}`,
+      transformResponse: (response) => response?.data ?? response,
+      providesTags: ['ZohoContacts'],
+    }),
+
+    createZohoContact: builder.mutation({
+      query: (body) => ({ url: '/zoho/contacts', method: 'POST', body }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoContacts'],
+    }),
+
+    retryZohoContactSync: builder.mutation({
+      query: (id) => ({ url: `/zoho/contacts/${id}/retry-sync`, method: 'POST' }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoContacts'],
+    }),
+
+    createZohoContactFromOrder: builder.mutation({
+      query: (orderId) => ({
+        url: `/zoho/contacts/from-order/${orderId}`,
+        method: 'POST',
+      }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoContacts', 'Orders', 'Order', 'Dashboard'],
+    }),
+
+    getZohoItems: builder.query({
+      query: (params = {}) =>
+        `/zoho/items${toQuery({ ...params, limit: params.limit ?? 20 }, { skipAll: false })}`,
+      transformResponse: (response) => response?.data ?? response,
+      providesTags: ['ZohoItems'],
+    }),
+
+    syncZohoItem: builder.mutation({
+      query: (body) => ({ url: '/zoho/items/sync', method: 'POST', body }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoItems', 'Products'],
+    }),
+
+    createZohoBooksItem: builder.mutation({
+      query: (body) => ({ url: '/zoho/items', method: 'POST', body }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoItems'],
+    }),
+
+    retryZohoItemSync: builder.mutation({
+      query: (id) => ({ url: `/zoho/items/${id}/retry-sync`, method: 'POST' }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoItems', 'Products'],
+    }),
+
+    getZohoQuotes: builder.query({
+      query: (params = {}) =>
+        `/zoho/quotes${toQuery({ ...params, limit: params.limit ?? 20 }, { skipAll: false })}`,
+      transformResponse: (response) => response?.data ?? response,
+      providesTags: ['ZohoQuotes'],
+    }),
+
+    getZohoInvoices: builder.query({
+      query: (params = {}) =>
+        `/zoho/invoices${toQuery({ ...params, limit: params.limit ?? 20 }, { skipAll: false })}`,
+      transformResponse: (response) => response?.data ?? response,
+      providesTags: ['ZohoInvoices'],
+    }),
+
+    createZohoInvoice: builder.mutation({
+      query: (body) => ({ url: '/zoho/invoices', method: 'POST', body }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoInvoices'],
+    }),
+
+    retryZohoInvoiceSync: builder.mutation({
+      query: (id) => ({ url: `/zoho/invoices/${id}/retry-sync`, method: 'POST' }),
+      transformResponse: (response) => response?.data ?? response,
+      invalidatesTags: ['ZohoInvoices'],
+    }),
   }),
 })
 
@@ -184,4 +277,18 @@ export const {
   useDuplicateKnowledgePostMutation,
   useDeleteKnowledgePostMutation,
   useGetActivityLogsQuery,
+  useGetZohoStatusQuery,
+  useGetZohoContactMetaQuery,
+  useGetZohoContactsQuery,
+  useCreateZohoContactMutation,
+  useCreateZohoContactFromOrderMutation,
+  useRetryZohoContactSyncMutation,
+  useGetZohoItemsQuery,
+  useSyncZohoItemMutation,
+  useCreateZohoBooksItemMutation,
+  useRetryZohoItemSyncMutation,
+  useGetZohoQuotesQuery,
+  useGetZohoInvoicesQuery,
+  useCreateZohoInvoiceMutation,
+  useRetryZohoInvoiceSyncMutation,
 } = adminApi

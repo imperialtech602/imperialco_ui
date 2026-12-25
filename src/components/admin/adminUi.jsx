@@ -68,6 +68,18 @@ export const STATUS_STYLES = {
     wrap: 'bg-[#eef2ff] text-[#3730a3] ring-1 ring-[#6366f1]/25',
     dot: 'bg-[#4f46e5]',
   },
+  synced: {
+    wrap: 'bg-[#dcfce7] text-[#15803d] ring-1 ring-[#16a34a]/25',
+    dot: 'bg-[#16a34a]',
+  },
+  failed: {
+    wrap: 'bg-[#fee2e2] text-[#b91c1c] ring-1 ring-[#ef4444]/25',
+    dot: 'bg-[#ef4444]',
+  },
+  pending: {
+    wrap: 'bg-[#fff3cd] text-[#8a6400] ring-1 ring-[#c6ac20]/35',
+    dot: 'bg-[#c6ac20]',
+  },
 }
 
 const STATUS_LABELS = {
@@ -86,6 +98,9 @@ const STATUS_LABELS = {
   published: 'Published',
   superadmin: 'Super admin',
   admin: 'Admin',
+  synced: 'Synced',
+  failed: 'Sync failed',
+  pending: 'Pending',
 }
 
 export function StatusPill({ value, size = 'md' }) {
@@ -142,6 +157,57 @@ export function PageHero({ eyebrow, title, description, actions }) {
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
     </section>
+  )
+}
+
+export function ZohoBooksPanelHeader({
+  title,
+  description,
+  source,
+  onSourceChange,
+  localOptionLabel = 'Local sync records',
+  onRefresh,
+  onCreate,
+  createLabel = 'New',
+  showSourceToggle = true,
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-extrabold text-brand">{title}</h2>
+        <p className="text-sm text-slate-body">{description}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {showSourceToggle && onSourceChange ? (
+          <select
+            value={source}
+            onChange={(e) => onSourceChange(e.target.value)}
+            className="h-10 rounded-full border border-brand/15 bg-white px-3 text-sm font-semibold text-brand"
+          >
+            <option value="zoho">From Zoho Books</option>
+            <option value="local">{localOptionLabel}</option>
+          </select>
+        ) : null}
+        {onCreate ? (
+          <button
+            type="button"
+            onClick={onCreate}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark"
+          >
+            + {createLabel}
+          </button>
+        ) : null}
+        {onRefresh ? (
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-brand/15 bg-white px-4 text-sm font-semibold text-brand transition hover:bg-brand-muted"
+          >
+            Refresh
+          </button>
+        ) : null}
+      </div>
+    </div>
   )
 }
 

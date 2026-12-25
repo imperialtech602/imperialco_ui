@@ -27,6 +27,7 @@ const EMPTY = {
     products: false,
     orders: false,
     knowledgeHub: false,
+    zohoBooks: false,
   },
 }
 
@@ -72,6 +73,7 @@ export default function AdminUsersPage() {
         products: Boolean(user.permissions?.products),
         orders: Boolean(user.permissions?.orders),
         knowledgeHub: Boolean(user.permissions?.knowledgeHub),
+        zohoBooks: Boolean(user.permissions?.zohoBooks),
       },
     })
     setEditorOpen(true)
@@ -286,6 +288,11 @@ export default function AdminUsersPage() {
                         Knowledge Hub
                       </span>
                     ) : null}
+                    {user.permissions?.zohoBooks ? (
+                      <span className="rounded-full bg-brand-muted px-2.5 py-1 text-[11px] font-bold text-brand">
+                        Zoho Books
+                      </span>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -455,6 +462,7 @@ export default function AdminUsersPage() {
                       ['products', 'Products'],
                       ['orders', 'Orders'],
                       ['knowledgeHub', 'Knowledge Hub'],
+                      ['zohoBooks', 'Zoho Books'],
                     ].map(([key, label]) => (
                       <label key={key} className="flex items-center gap-3 text-sm font-semibold text-brand">
                         <input

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Eye, Package, Paperclip } from 'lucide-react'
+import { useSelector } from 'react-redux'
+import Swal from 'sweetalert2'
+import { ArrowLeft, Download, Eye, Package, Paperclip, RefreshCw } from 'lucide-react'
 import { downloadOrderAttachment, openOrderAttachment } from '@/api/orders'
 import {
+  useCreateZohoContactFromOrderMutation,
   useGetOrderQuery,
+  useRetryZohoContactSyncMutation,
   useUpdateOrderMutation,
 } from '@/features/admin/adminApi'
+import { hasPermission } from '@/lib/permissions'
 import Button from '@/components/ui/Button'
 import {
   CountryPill,
@@ -42,8 +47,13 @@ function DetailRow({ label, value }) {
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams()
+  const admin = useSelector((state) => state.adminAuth.admin)
+  const canZoho = hasPermission(admin, 'zohoBooks')
   const { data: order, error: queryError, isLoading, isSuccess } = useGetOrderQuery(id)
   const [updateOrder, { isLoading: saving }] = useUpdateOrderMutation()
+  const [syncContactFromOrder, { isLoading: syncingZohoContact }] =
+    useCreateZohoContactFromOrderMutation()
+  const [retryZohoContact] = useRetryZohoContactSyncMutation()
   const [status, setStatus] = useState('new')
   const [adminNotes, setAdminNotes] = useState('')
   const [fileBusy, setFileBusy] = useState('')
@@ -59,6 +69,49 @@ export default function AdminOrderDetailPage() {
     setStatus(order.status)
     setAdminNotes(order.adminNotes || '')
   }, [order])
+
+  const onZohoContactSync = async () => {
+    try {
+      const result = await syncContactFromOrder(id).unwrap()
+      const synced = result?.contact?.syncStatus === 'synced'
+      await Swal.fire({
+        icon: synced ? 'success' : 'warning',
+        title: synced ? 'Zoho contact synced' : 'Saved locally',
+        text: result?.contact?.zohoContactId
+          ? `Zoho customer ID ${result.contact.zohoContactId}`
+          : result?.contact?.syncError || '',
+        confirmButtonColor: '#282a74',
+      })
+    } catch (err) {
+      const contact = err?.data?.data?.contact
+      await Swal.fire({
+        icon: 'error',
+        title: 'Zoho sync failed',
+        text: err?.data?.message || err?.error || 'Try again after checking server Zoho settings.',
+        confirmButtonColor: '#282a74',
+      })
+    }
+  }
+
+  const onRetryZohoContact = async () => {
+    const contactId = order?.zohoContact?.id
+    if (!contactId) return
+    try {
+      await retryZohoContact(contactId).unwrap()
+      await Swal.fire({
+        icon: 'success',
+        title: 'Contact synced to Zoho',
+        confirmButtonColor: '#282a74',
+      })
+    } catch (err) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Retry failed',
+        text: err?.data?.message || err?.error,
+        confirmButtonColor: '#282a74',
+      })
+    }
+  }
 
   const onSave = async () => {
     setMessage('')
@@ -111,7 +164,30 @@ export default function AdminOrderDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel>
-          <h2 className="text-lg font-extrabold text-brand">Contact</h2>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className="text-lg font-extrabold text-brand">Contact</h2>
+            {canZoho ? (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={syncingZohoContact}
+                  onClick={onZohoContactSync}
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {order.zohoContact
+                    ? 'Update Zoho contact'
+                    : 'Create in Zoho Books'}
+                </Button>
+                {order.zohoContact?.syncStatus === 'failed' ? (
+                  <Button type="button" variant="outline" size="sm" onClick={onRetryZohoContact}>
+                    Retry sync
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
           <dl className="mt-4 grid gap-2.5 sm:grid-cols-2">
             <DetailRow label="Name" value={`${order.firstName} ${order.lastName}`.trim()} />
             <DetailRow label="Company" value={order.company} />
@@ -119,6 +195,24 @@ export default function AdminOrderDetailPage() {
             <DetailRow label="Country" value={order.country} />
             <DetailRow label="Job title" value={order.jobTitle} />
           </dl>
+          {canZoho && order.zohoContact ? (
+            <div className="mt-4 rounded-xl border border-brand/10 bg-brand-muted/40 px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-soft">
+                Zoho Books
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <StatusPill value={order.zohoContact.syncStatus} size="sm" />
+                {order.zohoContact.zohoContactId ? (
+                  <span className="text-xs font-semibold text-brand">
+                    ID {order.zohoContact.zohoContactId}
+                  </span>
+                ) : null}
+              </div>
+              {order.zohoContact.syncError ? (
+                <p className="mt-2 text-xs text-red-600">{order.zohoContact.syncError}</p>
+              ) : null}
+            </div>
+          ) : null}
         </Panel>
 
         <Panel>

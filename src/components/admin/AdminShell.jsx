@@ -13,6 +13,7 @@ import {
   Users,
   KeyRound,
   ScrollText,
+  Landmark,
 } from 'lucide-react'
 import logoMark from '@/assets/imperial-logo-mark.png'
 import { logoutAdmin } from '@/api/auth'
@@ -32,6 +33,12 @@ const ALL_LINKS = [
     label: 'Products',
     icon: Package,
     permission: 'products',
+  },
+  {
+    to: '/admin/zoho-books',
+    label: 'Zoho Books',
+    icon: Landmark,
+    permission: 'zohoBooks',
   },
   {
     to: '/admin/knowledge',
